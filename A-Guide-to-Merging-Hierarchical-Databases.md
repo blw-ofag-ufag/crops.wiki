@@ -1,5 +1,3 @@
-# The Semantic Bridge: A Guide to Merging Hierarchical Databases
-
 ## Introduction
 When merging two large databases (DB_A and DB_B), we often assume the challenge is syntactic (formatting dates, cleaning strings). However, the true challenge is **Semantic Alignment**. When both databases describe concepts using different hierarchies (taxonomies), simple "Find and Replace" strategies fail.
 
