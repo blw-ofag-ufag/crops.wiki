@@ -6,6 +6,44 @@ In agricultural and biological data, concepts are rarely isolated. They exist in
 
 This guide outlines the Set Theory logic, the SKOS standard, and the practical construction of a multidimensional mapping table required to merge such data safely.
 
+```mermaid
+graph TD
+    classDef dbA fill:#f4cccc;
+    classDef dbB fill:#dae8fc;
+    classDef both fill:#e1d5e7;
+
+    Cereals(Cereals):::dbA
+    Fodder(Fodder Crops):::dbB
+    SpringCrops(Spring Crops):::dbB
+    Wheat(Wheat):::both
+    Rye(Rye):::dbB
+    Maize(Maize):::both
+    SpringWheat(Spring Wheat):::dbB
+    RedSpring(Red Spring Wheat):::dbA
+    Rice(Rice):::dbA
+    Oats(Oats):::dbB
+
+    Cereals --> Wheat
+    Cereals --> Rye
+    Cereals --> Maize
+    Cereals --> Rice
+    Cereals --> Oats
+    Fodder --> Maize
+    SpringCrops --> SpringWheat
+    Wheat --> SpringWheat
+    SpringWheat --> RedSpring
+
+    subgraph Legend
+        direction TB
+        L1(Concept in DB A only):::dbA
+        L2(Concept in DB B only):::dbB
+        L3(Concept in both DB A and DB B):::both
+    end
+    style Legend fill:none,stroke:#888,stroke-width:1px,stroke-dasharray: 5 5
+    RedSpring ~~~ Legend
+    Oats ~~~ Legend
+```
+
 # The Theoretical Framework
 
 To map two databases, we must move beyond string matching and look at the extension of the concepts. The *extension* is the set of all real-world objects that fall under a concept definition.
