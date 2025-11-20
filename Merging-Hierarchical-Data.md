@@ -56,7 +56,7 @@ In the diagram above, we visualize concepts in two databases:
 The usage of a concept in both databases is colored purple.
 Notice specifically the polyhierarchy where a single crop interacts with parents from both databases.
 
-# The Theoretical Framework
+# Theoretical Framework
 
 To map two databases, we must move beyond string matching and look at the extension of the concepts. The *extension* is the set of all real-world objects that fall under a concept definition.
 
@@ -68,20 +68,19 @@ We are evaluating the set-theoretical relationship between the data points conta
 ## Identity
 
 This is the anchor point of any merge—where the semantic definition is identical in both systems.
-
-  * **Logic:** $S = T$ (The sets are equivalent).
-  * **Example:** $S=$ "Wheat", $T=$ "Wheat". The purple coloring implies concept identity.
-  * **Implication:** Both databases define the crop exactly the same way.
-  * **Action:** Direct translation (`skos:exactMatch`). Copy values directly.
+The sets are equivalent ($S = T$).
+In our toy example, this is the case for $S = T=$ "Wheat", which is also implied by the purple coloring.
+Since both databases define the crop exactly the same way, we can make a direct translation (`skos:exactMatch`).
+Practically, this means we copy the values directly from DB<sub>A</sub> to DB<sub>B</sub>.
 
 ## Subsumption
 
-This is the most desirable relationship for data merging, often called a "Roll-Up".
-
-  * **Logic:** $S \subset T$ (The Source is a proper subset of the Target).
-  * **Example:** $S=$ "Red Spring Wheat" (DB\<sub\>A\</sub\>), $T=$ "Spring Wheat" (DB\<sub\>B\</sub\>).
-  * **Implication:** Every instance of Red Spring Wheat is necessarily Spring Wheat, but not vice versa.
-  * **Action:** **Aggregation** (`skos:broadMatch`). You can safely **SUM** $S$ into $T$. You lose granularity (specificity), but you maintain data accuracy.
+This is also a desirable relationship for data merging, often called a "Roll-Up".
+The source is a proper subset of the target ($S \subset T$).
+For example, $S=$ "Red Spring Wheat" (DB<sub>A</sub>), $T=$ "Spring Wheat" (DB\<sub\>B\</sub\>).
+This means that every instance of red spring wheat is necessarily spring wheat, but not vice versa.
+We can safely aggregate (`skos:broadMatch`) $S$ into $T$.
+Doing this, we lose granularity (specificity), but maintain data accuracy.
 
 ## Super-ordination
 
