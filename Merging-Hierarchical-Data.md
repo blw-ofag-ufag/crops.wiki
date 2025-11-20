@@ -77,7 +77,7 @@ Practically, this means we copy the values directly from DB<sub>A</sub> to DB<su
 
 This is also a desirable relationship for data merging, often called a "Roll-Up".
 The source is a proper subset of the target ($S \subset T$).
-For example, $S=$ "Red Spring Wheat" (DB<sub>A</sub>), $T=$ "Spring Wheat" (DB\<sub\>B\</sub\>).
+For example, $S=$ "Red Spring Wheat" (DB<sub>A</sub>), $T=$ "Spring Wheat" (DB<sub>B</sub>).
 This means that every instance of red spring wheat is necessarily spring wheat, but not vice versa.
 We can safely aggregate (`skos:broadMatch`) $S$ into $T$.
 Doing this, we lose granularity (specificity), but maintain data accuracy.
