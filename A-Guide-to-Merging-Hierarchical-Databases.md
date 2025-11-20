@@ -1,11 +1,11 @@
-## Introduction
+# Introduction
 When merging two large databases (DB_A and DB_B), we often assume the challenge is syntactic (formatting dates, cleaning strings). However, the true challenge is **Semantic Alignment**. When both databases describe concepts using different hierarchies (taxonomies), simple "Find and Replace" strategies fail.
 
 In agricultural and biological data, concepts are rarely isolated. They exist in a **Directed Acyclic Graph (DAG)**, where a concept like "Spring Wheat" has multiple parents ("Wheat" and "Spring Crops").
 
 This guide outlines the Set Theory logic, the SKOS standard, and the practical construction of a **Multidimensional Mapping Table** required to merge such data safely.
 
-## The Theoretical Framework
+# The Theoretical Framework
 
 To map two databases, we must move beyond string matching and look at the **Extension** of the concepts. The *Extension* is the set of all real-world objects that fall under a concept definition.
 
@@ -14,21 +14,21 @@ Let $T$ be a concept in your Target Database (DB_B).
 
 We are evaluating the set-theoretical relationship between the data points contained in $S$ and $T$.
 
-### The Subsumption (N:1) $\rightarrow$ "The Roll-Up"
+## The Subsumption (N:1) $\rightarrow$ "The Roll-Up"
 This is the most desirable relationship for data merging.
 * **Logic:** $S \subset T$ (The Source is a proper subset of the Target).
 * **Example:** $S=$ "Red Spring Wheat", $T=$ "Wheat".
 * **Implication:** Every instance of Red Spring Wheat is necessarily Wheat.
 * **Action:** You can safely **SUM** or aggregate $S$ into $T$. This is a Many-to-One relationship. You lose granularity, but you maintain accuracy.
 
-### The Super-ordination (1:N) $\rightarrow$ "The Ambiguity"
+## The Super-ordination (1:N) $\rightarrow$ "The Ambiguity"
 This is the most dangerous relationship.
 * **Logic:** $T \subset S$ (The Target is a subset of the Source).
 * **Example:** $S=$ "Cereals", $T=$ "Wheat".
 * **Implication:** The Source contains Wheat, but it also contains Barley, Oats, and Rye. You cannot map $S$ to $T$ without inventing data.
 * **Action:** **Probabilistic Disaggregation.** You must split the value of $S$ across multiple targets ($T_1, T_2...$) based on a heuristic weight (e.g., "Wheat represents 60% of Cereals in this region").
 
-### The Polyhierarchy (The Diamond)
+## The Polyhierarchy (The Diamond)
 This occurs when a concept belongs to multiple hierarchies simultaneously.
 * **Logic:** $S \subset T_1$ AND $S \subset T_2$.
 * **Example:** $S=$ "Spring Wheat".
@@ -36,17 +36,17 @@ This occurs when a concept belongs to multiple hierarchies simultaneously.
     * $T_2=$ "Spring Crops" (Seasonality).
 * **Action:** You cannot use a simple lookup. You must introduce a **Faceted Map**. If you sum $S$ into both $T_1$ and $T_2$, you create accurate subtotals for specific reports, but you cannot sum $T_1 + T_2$ without double-counting $S$.
 
-## The Practical Implementation (The Mapping Table)
+# The Practical Implementation (The Mapping Table)
 
 We do not use custom terminology for these relations. We use **SKOS (Simple Knowledge Organization System)**, the W3C standard for thesauri.
 
 To handle the complexities of DAGs and Polyhierarchy, the mapping table must be **Multidimensional**. It requires an "Axis" column to differentiate *which* parent we are mapping to.
 
-### The Scenario
+## The Scenario
 * **DB_A (Source):** Highly granular. Contains specific varieties like "Red Spring Wheat" and general terms like "Cereals".
 * **DB_B (Target):** Contains "Wheat", "Barley", and a seasonal category "Spring Crops".
 
-### The Master Mapping Table
+## The Master Mapping Table
 
 | Source ID (DB_A) | SKOS Relation | Target ID (DB_B) | Axis / Facet | Weight ($w$) | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -58,7 +58,7 @@ To handle the complexities of DAGs and Polyhierarchy, the mapping table must be 
 | **Cereals** | `skos:narrowMatch` | `Barley` | **Taxonomy** | **0.4** | **1:N Split.** Heuristic: 40% is Barley. |
 | **Maize** | `skos:relatedMatch` | `Fodder` | **Use** | 1.0 | **Overlap.** Only maps if analyzing usage, not biology. |
 
-### How to Read This Table
+## How to Read This Table
 
 1.  **The Relations:**
     * `broadMatch`: The Source is *narrower* than the Target. We roll up.
@@ -74,22 +74,23 @@ To handle the complexities of DAGs and Polyhierarchy, the mapping table must be 
 3.  **The Weights (Handling Ambiguity):**
     * The "Cereals" row maps to both Wheat and Barley. The weights ($0.6 + 0.4 = 1.0$) ensure that when we distribute the generic "Cereals" data, we preserve the total volume.
 
-## Execution Strategy
+# Execution Strategy
 
 When performing the actual merge (via SQL, Python, or R), follow this workflow:
 
-### Step 1: Define Directionality
+## Step 1: Define Directionality
 
 Mapping is a **Directed Graph**. Do not assume the table is reversible.
 * If merging A $\to$ B, you look up A in the "Source" column.
 * If merging B $\to$ A, you need a separate (or inverted) table, because a `broadMatch` becomes a `narrowMatch` when reversed. *A Roll-up becomes a Split.*
 
-### Step 2: Pre-Processing (The Pivot)
+## Step 2: Pre-Processing (The Pivot)
 Before merging, decide on your **Aggregation Axis**. You cannot merge "everything at once" in a polyhierarchical system.
 * *Decision:* "We are merging DB_A into DB_B to update the **Taxonomy** tables."
 * *Filter:* Keep only rows where `Axis == 'Taxonomy'`.
 
-### Step 3: The Merge Logic
+## Step 3: The Merge Logic
+
 Iterate through your Source Data:
 1.  **Match:** Find Source Term in the Mapping Table.
 2.  **Check Predicate:**
