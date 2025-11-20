@@ -6,6 +6,10 @@ In agricultural and biological data, concepts are rarely isolated. They exist in
 
 This guide outlines the Set Theory logic, the SKOS standard, and the practical construction of a multidimensional mapping table required to merge such data safely.
 
+## The "toy ontology"
+
+To understand the complexity of merging these structures, it is helpful to look at a simplified ontology. Real-world data is messy; the following model isolates the specific edge cases that cause data loss or double-counting errors.
+
 ```mermaid
 graph TD
     classDef dbA fill:#f4cccc;
@@ -43,6 +47,14 @@ graph TD
     RedSpring ~~~ Legend
     Oats ~~~ Legend
 ```
+
+In the diagram above, we visualize the intersection of two databases:
+
+- Database A (DB<sub>A</sub>, red): A source heavily focused on biological taxonomy.
+- Database B (DB<sub>B</sub>, blue): A target focused on usage and seasonality.
+- The Intersection (purple): The concepts shared by both, which act as the "bridges" for our merge.
+
+Notice specifically the polyhierarchy where a single crop interacts with parents from both databases.
 
 # The Theoretical Framework
 
