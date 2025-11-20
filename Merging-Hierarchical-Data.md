@@ -12,12 +12,11 @@ To understand the complexity of merging these structures, it is helpful to look 
 
 ```mermaid
 graph TD
-    classDef dbA fill:#f4cccc;
-    classDef dbB fill:#dae8fc;
-    classDef both fill:#e1d5e7;
+    classDef dbA fill:#f4cccc,stroke:#888;
+    classDef dbB fill:#dae8fc,stroke:#888;
+    classDef both fill:#e1d5e7,stroke:#888;
 
     Cereals(Cereals):::dbA
-    Fodder(Fodder Crops):::dbB
     SpringCrops(Spring Crops):::dbB
     Wheat(Wheat):::both
     Rye(Rye):::dbB
@@ -25,14 +24,11 @@ graph TD
     SpringWheat(Spring Wheat):::dbB
     RedSpring(Red Spring Wheat):::dbA
     Rice(Rice):::dbA
-    Oats(Oats):::dbB
 
     Cereals --> Wheat
     Cereals --> Rye
     Cereals --> Maize
     Cereals --> Rice
-    Cereals --> Oats
-    Fodder --> Maize
     SpringCrops --> SpringWheat
     Wheat --> SpringWheat
     SpringWheat --> RedSpring
@@ -43,15 +39,21 @@ graph TD
         L2(Concept in DB B only):::dbB
         L3(Concept in both DB A and DB B):::both
     end
+
     style Legend fill:none,stroke:#888,stroke-width:1px,stroke-dasharray: 5 5
     RedSpring ~~~ Legend
-    Oats ~~~ Legend
+    Rye ~~~ Legend
 ```
 
-In the diagram above, we visualize concepts in two databases:
+In the diagram above, we visualise concepts in two databases:
 
 1. Database A (DB<sub>A</sub>, red): A source heavily focused on biological taxonomy.
 2. Database B (DB<sub>B</sub>, blue): A target focused on usage and seasonality.
+
+So, our goal is to create a mapping from the concepts in DB<sub>A</sub> to the ones in DB<sub>B</sub>.
+
+> [!NOTE]
+> With hierarchic data such as the one in above's example, a mapping of concepts from DB<sub>A</sub> to DB<sub>B</sub> isn't necessarily the same as a mapping of concepts from DB<sub>B</sub> to DB<sub>A</sub>.
 
 The usage of a concept in both databases is colored purple.
 Notice specifically the polyhierarchy where a single crop interacts with parents from both databases.
@@ -68,7 +70,12 @@ We are evaluating the set-theoretical relationship between the data points conta
 ## Identity
 
 This is the anchor point of any merge—where the semantic definition is identical in both systems.
-The sets are equivalent ($S = T$).
+The sets are equivalent.
+
+$$
+S = T
+$$
+
 In our toy example, this is the case for $S = T=$ "Wheat", which is also implied by the purple coloring.
 Since both databases define the crop exactly the same way, we can make a direct translation (`skos:exactMatch`).
 Practically, this means we copy the values directly from DB<sub>A</sub> to DB<sub>B</sub>.
@@ -76,7 +83,12 @@ Practically, this means we copy the values directly from DB<sub>A</sub> to DB<su
 ## Subsumption
 
 This is also a desirable relationship for data merging, often called a "Roll-Up".
-The source is a proper subset of the target ($S \subset T$).
+The source is a proper subset of the target.
+
+$$
+S \subset T
+$$
+
 For example, $S=$ "Red Spring Wheat" (DB<sub>A</sub>), $T=$ "Spring Wheat" (DB<sub>B</sub>).
 This means that every instance of red spring wheat is necessarily spring wheat, but not vice versa.
 We can safely aggregate (`skos:broadMatch`) $S$ into $T$.
@@ -84,33 +96,37 @@ Doing this, we lose granularity (specificity), but maintain data accuracy.
 
 ## Super-ordination
 
-This is the most dangerous relationship, often called "The Ambiguity".
+This is the most dangerous relationship. The target is a subset of the source:
 
-  * **Logic:** $T \subset S$ (The Target is a subset of the Source).
-  * **Example:** $S=$ "Cereals" (DB\<sub\>A\</sub\>), $T=$ "Rye" (DB\<sub\>B\</sub\>).
-  * **Implication:** The Source ($S$) contains Rye, but it also contains Oats, Rice, and Barley. You cannot map $S \to T$ without inventing false data.
-  * **Action:** **Probabilistic Disaggregation** (`skos:narrowMatch`). You must split the value of $S$ across multiple targets ($T_1, T_2...$) based on a heuristic weight (e.g., "Rye represents 15% of Cereals in this region").
+$$
+T \subset S
+$$
+
+For example, $S=$ "Cereals" (DB<sub>A</sub>), $T=$ "Rye" (DB<sub>B</sub>). The Source ($S$) contains Rye, but it also contains Oats, Rice, and Barley. We cannot map $S \to T$ without inventing false data. Hence, we need **probabilistic disaggregation** (`skos:narrowMatch`). We must split the value of $S$ across multiple targets ($T_1, T_2...$) based on a heuristic weight (e.g., "Rye represents 15% of Cereals in this region").
 
 ## Disjointness
 
 This occurs when concepts share a distant ancestor but are mutually exclusive.
+The intersection is empty
 
-  * **Logic:** $S \cap T = \emptyset$ (The intersection is empty).
-  * **Example:** $S=$ "Rice" (DB\<sub\>A\</sub\>), $T=$ "Oats" (DB\<sub\>B\</sub\>).
-  * **Implication:** Even though both are Cereals, no Rice is Oats.
-  * **Action:** **Exclusion**. You cannot map $S$ to $T$. $S$ must be mapped to a generic "Other" bucket or dropped from the merge entirely.
+$$
+S \cap T = \emptyset
+$$
+
+For example, $S=$ "Rice" (DB<sub>A</sub>) and $T=$ "Oats" (DB<sub>B</sub>) are completely disjoint, meaning that if an element is in $S$, it is guaranteed to *not be* in $T$.
+Even though both are cereals, no rice is oats.
 
 ## Polyhierarchy
 
-This occurs when a concept belongs to multiple hierarchies simultaneously (The "Diamond").
+This occurs when a concept belongs to multiple hierarchies simultaneously.
 
-  * **Logic:** $S \subset T_1$ AND $S \subset T_2$.
-  * **Example:** $S=$ "Spring Wheat".
-      * $T_1=$ "Wheat" (Biological Taxonomy).
-      * $T_2=$ "Spring Crops" (Seasonality).
-  * **Action:** **Faceted Mapping**. You cannot use a simple lookup. You must introduce an **Axis** (Context) column.
-      * If you sum $S$ into *both* $T_1$ and $T_2$, you create accurate subtotals for specific reports.
-      * *Warning:* You cannot calculate `SUM(Wheat) + SUM(Spring Crops)` because $S$ would be **double-counted**.
+$$S \subset (T_1 \cap T_2)$$
+
+In our example, $S=$ "Spring Wheat", $T_1=$ "Wheat" (Biological Taxonomy), and $T_2=$ "Spring Crops" (Seasonality).
+To deal with this, we need **faceted mapping**.
+We cannot use a simple lookup. We must introduce an **Axis** (Context) column.
+If we were to sum $S$ into *both* $T_1$ and $T_2$, we create accurate subtotals for specific reports.
+We cannot calculate `SUM(Wheat) + SUM(Spring Crops)` because $S$ would be **double-counted**.
 
 # The Practical Implementation (The Mapping Table)
 
