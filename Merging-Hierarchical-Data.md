@@ -165,63 +165,22 @@ Here is the table using standard set theory notation summarizing the relations i
 
 # The practical implementation
 
-We do not use custom terminology for these relations.
-We use **SKOS (Simple Knowledge Organization System)**, the W3C standard for thesauri.
+In order to not invent a custom language for above's relations, it's best to use the [SKOS Simple Knowledge Organization System
+](https://www.w3.org/TR/skos-reference/), the W3C standard for [thesauri](https://en.wikipedia.org/wiki/Thesaurus).
 
-To handle the complexities of DAGs and Polyhierarchy, the mapping table must be **Multidimensional**. It requires an "Axis" column to differentiate *which* parent we are mapping to.
+To handle the complexities of directed acyclic graphs and polyhierarchies, the mapping table should be multidimensional, which would include an "axis" column to differentiate *which* parent we are mapping to, respectively in which context we are mapping a concept to a parent.
 
-## The Scenario
+In the end, we want to automatically generate a table as the one below.
 
-- **DB<sub>S</sub> (Source):** Highly granular. Contains specific varieties like "Red spring wheat" and general terms like "cereals".
-- **DB<sub>T</sub> (Target):** Contains "wheat", "Barley", and a seasonal category "spring crops".
-
-## The Master Mapping Table
-
-| Source | SKOS relation | Target | Notes |
-|---|---|---|---|
-| wheat | `skos:exactMatch` | wheat | Exact target |
-| sweetcorn, silage maize | `skos:narrowMatch` | maize | Proper subset, so also exact target, although at information loss |
-| rice | ??? | - | No possible matches in DB<sub>T</sub> |
-| cereals | `skos:narrowMatch` | wheat, Rye, maize | Multiple *possible* targets, but no sure ones. |
-| Red Sring wheat | `skos:broadMatch` | spring crops, wheat | Since we are dealing with an example of a polyhierarchy here, we get multiple *sure* targets. |
-
-## How to Read This Table
-
-1.  **The Relations:**
-    * `broadMatch`: The Source is *narrower* than the Target. We roll up.
-    * `narrowMatch`: The Source is *broader* than the Target. We must split (using the `Weight` column).
-    * `exactMatch`: (Not shown) Direct 1:1 translation.
-
-2.  **The Axis (Handling Polyhierarchy):**
-    * Notice "Red spring wheat" appears **twice**.
-    * If you are generating a report on **Biology**, you filter the mapping table: `WHERE Axis = 'Taxonomy'`. The "spring crops" row is ignored.
-    * If you are generating a report on **Farming Seasons**, you filter: `WHERE Axis = 'Seasonality'`. The "wheat" row is ignored.
-    * *Crucial:* This prevents the "Double Counting" error where Red spring wheat adds to the total twice.
-
-3.  **The Weights (Handling Ambiguity):**
-    * The "cereals" row maps to both wheat and Barley. The weights ($0.6 + 0.4 = 1.0$) ensure that when we distribute the generic "cereals" data, we preserve the total volume.
-
-# Execution Strategy
-
-When performing the actual merge (via SQL, Python, or R), follow this workflow:
-
-## Step 1: Define Directionality
-
-Mapping is a **Directed Graph**. Do not assume the table is reversible.
-- If merging A $\to$ B, you look up A in the "Source" column.
-- If merging B $\to$ A, you need a separate (or inverted) table, because a `broadMatch` becomes a `narrowMatch` when reversed. *A Roll-up becomes a Split.*
-
-## Step 2: Pre-Processing (The Pivot)
-Before merging, decide on your **Aggregation Axis**. You cannot merge "everything at once" in a polyhierarchical system.
-- *Decision:* "We are merging DB<sub>S</sub> into DB<sub>T</sub> to update the **Taxonomy** tables."
-- *Filter:* Keep only rows where `Axis == 'Taxonomy'`.
-
-## Step 3: The Merge Logic
-
-Iterate through your Source Data:
-1.  **Match:** Find Source Term in the Mapping Table.
-2.  **Check Predicate:**
-    * If `exactMatch`: Copy value to Target.
-    * If `broadMatch`: Add value to Target bucket (Summation).
-    * If `narrowMatch`: Multiply value by `Weight`, then add to Target buckets.
-3.  **Result:** A dataset transformed into the Target's ontology.
+| source | skos_relation | target |
+| :--- | :--- | :--- |
+| wheat | `skos:exactMatch` | wheat |
+| sweetcorn | `skos:broadMatch` | maize |
+| silage maize | `skos:broadMatch` | maize |
+| cereals | `skos:narrowMatch` | rye |
+| cereals | `skos:narrowMatch` | wheat |
+| cereals | `skos:narrowMatch` | maize |
+| spring wheat | `skos:broadMatch` | spring crops |
+| spring wheat | `skos:broadMatch` | wheat |
+| rice | `NULL` | `NULL` |
+| `NULL` | `NULL` | soy |
