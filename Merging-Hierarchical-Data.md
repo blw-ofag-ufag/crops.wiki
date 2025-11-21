@@ -151,15 +151,24 @@ However, for the purpose of labellig/multi-class classification, we can safely a
 
 ## Summary table
 
-| Relationship | Source ($S$) | SKOS Relation ($S \to T$) | Target ($T$) | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **Identity** | wheat | `skos:exactMatch` | wheat | Safe. Direct copy for both aggregation and classification. |
-| **Subsumption**<br>*(Roll-up)* | sweetcorn | `skos:broadMatch` | maize | **Aggregation:** Sum $S$ into $T$. Loss of specificity.<br>**Classification:** Valid to label sweetcorn as "maize". |
-| | silage maize | `skos:broadMatch` | maize | Same as above. |
-| **Super-ordination**<br>*(Ambiguity)* | cereals | `skos:narrowMatch` | rye, maize, wheat | **Aggregation:** Requires splitting by weights (e.g., $0.5, 0.3, 0.2$).<br>**Classification:** Cannot assign specific label; must remain generic. However, we can say the (still unknown) label is constrained to one of "rye", "maize" or "wheat". |
-| **Disjointness** | rice | *None* | — | **Excluded.** No valid parent in DB\<sub\>T\</sub\>. Data is dropped or moved to an "Other" bucket. |
-| **Polyhierarchy** | spring wheat | `skos:broadMatch` | spring crops | **Seasonality axis:** Valid context for seasonal reports. |
-| | spring wheat | `skos:broadMatch` | wheat | **Biology axis:** Valid context for biological reports.<br>*(Caution: Do not sum Axis A + Axis B).* For classification, we can safely classify any instance of "spring wheat" as both "spring crop" and "wheat". |
+Here is the table using standard set theory notation summarizing the relations in our toy example.
+
+|  | Source $S$ | Set relation | Target $T$ | Notes |
+| :--- | :--- | :---: | :--- | :--- |
+| **Identity** | wheat | $=$ | wheat | **Safe.** Direct copy for both aggregation and classification. |
+| **Subsumption**<br>*(Roll-up)* | sweetcorn | $\subset$ | maize | **Aggregation:** Sum $S$ into $T$. Loss of specificity.<br>**Classification:** Valid to label sweetcorn as "maize". |
+| | silage maize | $\subset$ | maize | Same as above. |
+| **Super-ordination**<br>*(Ambiguity)* | cereals | $\supset$ | rye, maize, wheat | **Aggregation:** Requires splitting by weights (e.g., $0.5, 0.3, 0.2$).<br>**Classification:** Cannot assign specific label. However, the label is constrained to the set $\{\texttt{rye}, \texttt{maize}, \texttt{wheat}\}$. |
+| **Disjointness** | rice | $\cap = \emptyset$ | — | **Excluded.** No valid parent in DB<sub>T</sub>. $S \cap T = \emptyset$. Data is dropped or moved to some generic "other". |
+| **Polyhierarchy** | spring wheat | $\subset$ | spring crops | **Seasonality axis:** Valid context for seasonal reports. |
+| | spring wheat | $\subset$ | wheat | **Biology axis:** Valid context for biological reports.<br>**Classification:** Valid to assign *both* labels ("spring crop" AND "wheat"). |
+
+**Legend for symbols:**
+
+  * $=$ : Equivalence. The sets are identical.
+  * $\subset$ : Proper subset. $S$ is strictly contained inside $T$ (Source is narrower).
+  * $\supset$ : Proper superset. $S$ strictly contains $T$ (Source is broader).
+  * $\cap = \emptyset$ : Empty Intersection. The sets share no common elements.
 
 # The practical implementation
 
