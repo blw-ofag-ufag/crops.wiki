@@ -1,15 +1,15 @@
 # Introduction
 
 When merging two databases, we sometimes assume the challenge is syntactic (formatting dates, cleaning strings).
-However, the true challenge is often *semantic alignment*.
+However, the true challenge is often semantic alignment.
 When both databases describe concepts using different hierarchies (taxonomies), simple "find and replace" strategies fail.
 
-In agricultural and biological data, concepts are rarely isolated and simple in nature.
-They frequently exist in a polyhierarchy, i.e. a directed acyclic graph, where a concept like "spring wheat" has multiple parents ("wheat" and "spring crops").
+In agricultural and biological data, concepts are rarely isolated or simple.
+They frequently exist in a polyhierarchy (a airected acyclic graph), where a concept like "spring wheat" has multiple parents (e.g., "wheat" and "spring crops").
 
-This guide outlines the set theory logic and the practical construction of a multidimensional mapping table required to merge such data safely.
+This guide outlines the set theory logic and the practical construction of a mapping table required to merge such data safely, whether the goal is statistical aggregation (summing values) or classification (assigning labels) to items, e.g. instances of land use.
 
-## A toy polyhierarchy
+# A toy polyhierarchy
 
 To understand the complexity of merging these structures, it is helpful to look at a simplified problem. Real-world data is messy; the following model isolates the specific edge cases that cause data loss or double-counting errors.
 
@@ -67,40 +67,41 @@ Note that these two are only called "source" and "target" because the problem he
 Our goal is to create a mapping from the concepts in DB<sub>S</sub> to the ones in DB<sub>T</sub>.
 
 > [!NOTE]
-> With hierarchic data such as the one in above's example, a mapping of concepts from DB<sub>S</sub> to DB<sub>T</sub> isn't necessarily the same as a mapping of concepts from DB<sub>T</sub> to DB<sub>S</sub>.
+> Directionality matters! With hierarchical data, a mapping from DB<sub>S</sub> $\to$ DB<sub>T</sub> is not the mathematical inverse of DB<sub>T</sub> $\to$ DB<sub>S</sub>. A "roll-up" in one direction becomes a "split" in the other.
 
-The usage of a concept in both databases is colored purple.
+The usage of a concept in both databases is colored purple. Note how the scheme used here is polyhierarchic, as "spring wheat" has two parents, "spring crops" and "wheat".
 
-# Theoretical Framework
+# Theoretical framework
 
-To map two databases, we must move beyond string matching and look at the extension of the concepts. The *extension* is the set of all real-world objects that fall under a concept definition.
+To map two databases, we must move beyond string matching and look at the extension of the concepts.
+The *extension* is the set of all real-world objects that fall under a concept definition.
 Let $S$ be a concept in our source database (DB<sub>S</sub>) and let $T$ be a concept in our target database (DB<sub>T</sub>).
 Here, we are evaluating the set-theoretical relationship between the data points contained in $S$ and $T$.
 
 ## Identity
 
-This is the anchor point of any merge—where the semantic definition is identical in both systems.
+*Identity* is the anchor point of any merge; the semantic definition is identical in both systems.
 The sets are equivalent.
 
 $$
 S = T
 $$
 
-In our toy example, this is the case for $S = T=$ "wheat", which is also implied by the purple coloring.
+In our toy example, this is the case for $S = T =$ "wheat", which is also implied by the purple coloring.
 Since both databases define the crop exactly the same way, we can make a direct translation (`skos:exactMatch`).
 Practically, this means we copy the values directly from DB<sub>S</sub> to DB<sub>T</sub>.
 
 ## Subsumption
 
-This is also a desirable relationship for data merging, often called a "Roll-Up".
+This is also a desirable relationship for data merging, often called a "roll-up".
 The source is a proper subset of the target.
 
 $$
 S \subset T
 $$
 
-For example, $S=$ "Red spring wheat" (DB<sub>S</sub>), $T=$ "spring wheat" (DB<sub>T</sub>).
-This means that every instance of red spring wheat is necessarily spring wheat, but not vice versa.
+For example, $S=$ "silage maize" (DB<sub>S</sub>), $T=$ "maize" (DB<sub>T</sub>).
+This means that every instance of silage maize is necessarily maize, but not vice versa.
 We can safely aggregate (`skos:broadMatch`) $S$ into $T$.
 Doing this, we lose granularity (specificity), but maintain data accuracy.
 
@@ -112,7 +113,12 @@ $$
 T \subset S
 $$
 
-For example, $S=$ "cereals" (DB<sub>S</sub>), $T=$ "Rye" (DB<sub>T</sub>). The Source ($S$) contains Rye, but it also contains Oats, rice, and Barley. We cannot map $S \to T$ without inventing false data. Hence, we need **probabilistic disaggregation** (`skos:narrowMatch`). We must split the value of $S$ across multiple targets ($T_1, T_2...$) based on a heuristic weight (e.g., "Rye represents 15% of cereals in this region").
+For example, $S=$ "cereals" (DB<sub>S</sub>), $T=$ "rye" (DB<sub>T</sub>).
+The source ($S$) contains rye, but it also contains wheat, rice, and maize.
+Rice doesn't exist in DB<sub>T</sub>, but we're still left with the possibility of wheat, rye or maize.
+We cannot map $S \to T$ without inventing false data. Hence, we need *probabilistic disaggregation* (`skos:narrowMatch`).
+We must split the value of $S$ across multiple targets ($T_1, T_2...$).
+Either we use a heuristic weight (e.g., "rye represents 15% of cereals in this region"), or in the case of labelling items, we can at least know that the label must be constraint to a smaller subset.
 
 ## Disjointness
 
@@ -123,8 +129,9 @@ $$
 S \cap T = \emptyset
 $$
 
-For example, $S=$ "rice" (DB<sub>S</sub>) and $T=$ "Oats" (DB<sub>T</sub>) are completely disjoint, meaning that if an element is in $S$, it is guaranteed to *not be* in $T$.
+For example, $S=$ "rice" (DB<sub>S</sub>) and $T=$ "rye" (DB<sub>T</sub>) are completely disjoint, meaning that if an element is in $S$, it is guaranteed to *not be* in $T$.
 Even though both are cereals, no rice is oats.
+In our example, we'd have no possible target for "rice".
 
 ## Polyhierarchy
 
@@ -134,15 +141,30 @@ $$
 S \subset (T_1 \cap T_2)
 $$
 
-In our example, $S=$ "spring wheat", $T_1=$ "wheat" (Biological Taxonomy), and $T_2=$ "spring crops" (Seasonality).
-To deal with this, we need **faceted mapping**.
-We cannot use a simple lookup. We must introduce an **Axis** (Context) column.
+In our example, $S=$ "spring wheat", $T_1=$ "wheat" (biological taxonomy), and $T_2=$ "spring crops" (seasonality).
+To deal with this, we need *faceted mapping*.
+We cannot use a simple lookup.
+We must introduce an *axis* column to represent context information.
 If we were to sum $S$ into *both* $T_1$ and $T_2$, we create accurate subtotals for specific reports.
 We cannot calculate `SUM(wheat) + SUM(spring crops)` because $S$ would be **double-counted**.
+However, for the purpose of labellig/multi-class classification, we can safely assign both $T_1$ and $T_2$.
 
-# The Practical Implementation (The Mapping Table)
+## Summary table
 
-We do not use custom terminology for these relations. We use **SKOS (Simple Knowledge Organization System)**, the W3C standard for thesauri.
+| Relationship | Source ($S$) | SKOS Relation ($S \to T$) | Target ($T$) | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Identity** | wheat | `skos:exactMatch` | wheat | Safe. Direct copy for both aggregation and classification. |
+| **Subsumption**<br>*(Roll-up)* | sweetcorn | `skos:broadMatch` | maize | **Aggregation:** Sum $S$ into $T$. Loss of specificity.<br>**Classification:** Valid to label sweetcorn as "maize". |
+| | silage maize | `skos:broadMatch` | maize | Same as above. |
+| **Super-ordination**<br>*(Ambiguity)* | cereals | `skos:narrowMatch` | rye, maize, wheat | **Aggregation:** Requires splitting by weights (e.g., $0.5, 0.3, 0.2$).<br>**Classification:** Cannot assign specific label; must remain generic. However, we can say the (still unknown) label is constrained to one of "rye", "maize" or "wheat". |
+| **Disjointness** | rice | *None* | — | **Excluded.** No valid parent in DB\<sub\>T\</sub\>. Data is dropped or moved to an "Other" bucket. |
+| **Polyhierarchy** | spring wheat | `skos:broadMatch` | spring crops | **Seasonality axis:** Valid context for seasonal reports. |
+| | spring wheat | `skos:broadMatch` | wheat | **Biology axis:** Valid context for biological reports.<br>*(Caution: Do not sum Axis A + Axis B).* For classification, we can safely classify any instance of "spring wheat" as both "spring crop" and "wheat". |
+
+# The practical implementation
+
+We do not use custom terminology for these relations.
+We use **SKOS (Simple Knowledge Organization System)**, the W3C standard for thesauri.
 
 To handle the complexities of DAGs and Polyhierarchy, the mapping table must be **Multidimensional**. It requires an "Axis" column to differentiate *which* parent we are mapping to.
 
