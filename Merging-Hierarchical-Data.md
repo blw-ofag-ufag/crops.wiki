@@ -188,3 +188,83 @@ In the end, we want to automatically generate a table as the one below.
 Note that this table doesn't only show us what concepts in DB<sub>T</sub> a concept in DB<sub>S</sub> maps (or could map) to, but it also show where there are no targets *or* no sources that map to a concept.
 
 Finding weights and axes could be quite difficult, but would become necessary for statistical aggregations.
+
+```rq
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX : <https://agriculture.ld.admin.ch/crops/>
+PREFIX ct: <https://agriculture.ld.admin.ch/crops/cultivationtype/>
+PREFIX schema: <http://schema.org/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+SELECT DISTINCT
+  (CONCAT(?S_label, " [", xsd:string(?S_id), "]") AS ?Source)
+  ?relation
+  (CONCAT(?T_label, " [", xsd:string(?T_id), "]") AS ?Target)
+WHERE {
+
+  # 1. CONFIGURATION
+  BIND("AGIS" AS ?DB_S)
+  BIND("NAEBI" AS ?DB_T)
+
+  # 2. ANCHOR: FIND SOURCE CONCEPTS
+  # We start by finding every concept defined in the Source System
+  ?S a :CultivationType ;
+    schema:name ?S_label ;
+    :partOf+ ct:492 ;
+    :hasMembership [ 
+      schema:name ?DB_S ; 
+      schema:identifier ?S_id 
+    ] .
+  
+  FILTER(LANG(?S_label) = "de")
+
+  # 3. FIND TARGETS & DETERMINE RELATION
+  OPTIONAL {
+    {
+      # CASE A: IDENTITY (Exact Match)
+      # The source concept node strictly equals the target concept node
+      ?S :hasMembership [ 
+          schema:name ?DB_T ; 
+          schema:identifier ?T_id 
+      ] .
+      BIND(skos:exactMatch AS ?relation)
+      BIND(?S AS ?T)
+    }
+    UNION
+    {
+      # CASE B: SUBSUMPTION (Broad Match / Roll-up)
+      # Source is a Child of Target. We traverse up the tree.
+      
+      # Optimization: Only look for broad matches if no exact match exists
+      FILTER NOT EXISTS { ?S :hasMembership/schema:name ?DB_T }
+      
+      ?S :partOf+ ?T .
+      ?T :hasMembership [ 
+          schema:name ?DB_T ; 
+          schema:identifier ?T_id 
+      ] .
+      BIND(skos:broadMatch AS ?relation)
+    }
+    UNION
+    {
+      # CASE C: SUPER-ORDINATION (Narrow Match / Split)
+      # Source is a Parent of Target. We traverse down the tree (inverse partOf).
+      
+      # Optimization: Only look for narrow if no exact match exists
+      FILTER NOT EXISTS { ?S :hasMembership/schema:name ?DB_T }
+      
+      ?T :partOf+ ?S ;
+        :hasMembership [ 
+          schema:name ?DB_T ; 
+          schema:identifier ?T_id 
+        ] .
+      BIND(skos:narrowMatch AS ?relation)
+    }
+    
+    # Get the name of the target we found (if any)
+    ?T schema:name ?T_label .
+    FILTER(LANG(?T_label) = "de")
+  }
+}
+ORDER BY ?S_label ?relation
+```
