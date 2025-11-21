@@ -5,7 +5,7 @@ However, the true challenge is often semantic alignment.
 When both databases describe concepts using different hierarchies (taxonomies), simple "find and replace" strategies fail.
 
 In agricultural and biological data, concepts are rarely isolated or simple.
-They frequently exist in a polyhierarchy (a airected acyclic graph), where a concept like "spring wheat" has multiple parents (e.g., "wheat" and "spring crops").
+They frequently exist in a polyhierarchy (a directed acyclic graph), where a concept like "spring wheat" has multiple parents (e.g., "wheat" and "spring crops").
 
 This guide outlines the set theory logic and the practical construction of a mapping table required to merge such data safely, whether the goal is statistical aggregation (summing values) or classification (assigning labels) to items, e.g. instances of land use.
 
@@ -172,17 +172,19 @@ To handle the complexities of directed acyclic graphs and polyhierarchies, the m
 
 In the end, we want to automatically generate a table as the one below.
 
-| source | skos_relation | target |
-| :--- | :--- | :--- |
-| wheat | `skos:exactMatch` | wheat |
-| sweetcorn | `skos:broadMatch` | maize |
-| silage maize | `skos:broadMatch` | maize |
-| cereals | `skos:narrowMatch` | rye |
-| cereals | `skos:narrowMatch` | wheat |
-| cereals | `skos:narrowMatch` | maize |
-| spring wheat | `skos:broadMatch` | spring crops |
-| spring wheat | `skos:broadMatch` | wheat |
-| rice | `NULL` | `NULL` |
-| `NULL` | `NULL` | soy |
+| Source | SKOS relation | Target | Weight | Axis |
+| :--- | :--- | :--- | :--- | :--- |
+| wheat | `skos:exactMatch` | wheat | 1.0 | default |
+| sweetcorn | `skos:broadMatch` | maize | 1.0 | default |
+| silage maize | `skos:broadMatch` | maize | 1.0 | default |
+| cereals | `skos:narrowMatch` | rye | 0.5 | taxonomy |
+| cereals | `skos:narrowMatch` | wheat | 0.3 | taxonomy |
+| cereals | `skos:narrowMatch` | maize | 0.2 | taxonomy |
+| spring wheat | `skos:broadMatch` | spring crops | 1.0 | seasonality |
+| spring wheat | `skos:broadMatch` | wheat | 1.0 | taxonomy |
+| rice | | | 0.0 | default |
+| | | soy | 0.0 | default |
 
 Note that this table doesn't only show us what concepts in DB<sub>T</sub> a concept in DB<sub>S</sub> maps (or could map) to, but it also show where there are no targets *or* no sources that map to a concept.
+
+Finding weights and axes could be quite difficult, but would become necessary for statistical aggregations.
