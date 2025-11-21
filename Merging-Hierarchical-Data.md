@@ -15,19 +15,24 @@ graph TD
     classDef dbA fill:#f4cccc,stroke:#888;
     classDef dbB fill:#dae8fc,stroke:#888;
     classDef both fill:#e1d5e7,stroke:#888;
+    classDef none fill:#00000000,stroke:#888;
 
     Cereals(Cereals):::dbA
     SpringCrops(Spring Crops):::dbB
     Wheat(Wheat):::both
     Rye(Rye):::dbB
-    Maize(Maize):::both
-    SpringWheat(Spring Wheat):::dbB
+    Maize(Maize):::dbB
+    SilageMaize(Silage maize):::dbA
+    Sweetcorn(Sweetcorn):::dbA
+    SpringWheat(Spring Wheat):::none
     RedSpring(Red Spring Wheat):::dbA
     Rice(Rice):::dbA
 
     Cereals --> Wheat
     Cereals --> Rye
     Cereals --> Maize
+    Maize --> SilageMaize
+    Maize --> Sweetcorn
     Cereals --> Rice
     SpringCrops --> SpringWheat
     Wheat --> SpringWheat
@@ -35,14 +40,16 @@ graph TD
 
     subgraph Legend
         direction TB
-        L1(Concept in DB A only):::dbA
-        L2(Concept in DB B only):::dbB
-        L3(Concept in both DB A and DB B):::both
+        L0(Unused<br>concept):::none
+        L1(Concept<br>in A):::dbA
+        L2(Concept<br>in B):::dbB
+        L3(Concept in<br>A and B):::both
     end
 
     style Legend fill:none,stroke:#888,stroke-width:1px,stroke-dasharray: 5 5
     RedSpring ~~~ Legend
-    Rye ~~~ Legend
+    Sweetcorn ~~~ Legend
+    SilageMaize ~~~ Legend
 ```
 
 In the diagram above, we visualise concepts in two databases:
