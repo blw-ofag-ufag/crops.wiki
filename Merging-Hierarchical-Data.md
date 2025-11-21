@@ -30,9 +30,11 @@ graph TD
     sweetcorn(sweetcorn):::dbS
     springwheat(spring wheat):::dbS
     rice(rice):::dbS
+    soy(soy):::dbT
     crops(crops):::none
     autumnwheat(autumn wheat):::none
 
+    crops --> soy
     crops --> springcrops
     crops --> cereals
     cereals --> wheat
