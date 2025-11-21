@@ -24,10 +24,13 @@ graph TD
     Maize(Maize):::dbB
     SilageMaize(Silage maize):::dbA
     Sweetcorn(Sweetcorn):::dbA
-    SpringWheat(Spring Wheat):::none
-    RedSpring(Red Spring Wheat):::dbA
+    SpringWheat(Spring Wheat):::dbA
     Rice(Rice):::dbA
+    Crops(Crops):::none
+    AutumnWheat(Autumn wheat):::none
 
+    Crops --> SpringCrops
+    Crops --> Cereals
     Cereals --> Wheat
     Cereals --> Rye
     Cereals --> Maize
@@ -36,7 +39,7 @@ graph TD
     Cereals --> Rice
     SpringCrops --> SpringWheat
     Wheat --> SpringWheat
-    SpringWheat --> RedSpring
+    Wheat --> AutumnWheat
 
     subgraph Legend
         direction TB
@@ -47,9 +50,8 @@ graph TD
     end
 
     style Legend fill:none,stroke:#888,stroke-width:1px,stroke-dasharray: 5 5
-    RedSpring ~~~ Legend
+    SpringWheat ~~~ Legend
     Sweetcorn ~~~ Legend
-    SilageMaize ~~~ Legend
 ```
 
 In the diagram above, we visualise concepts in two databases:
