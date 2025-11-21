@@ -184,3 +184,5 @@ In the end, we want to automatically generate a table as the one below.
 | spring wheat | `skos:broadMatch` | wheat |
 | rice | `NULL` | `NULL` |
 | `NULL` | `NULL` | soy |
+
+Note that this table doesn't only show us what concepts in DB<sub>T</sub> a concept in DB<sub>S</sub> maps (or could map) to, but it also show where there are no targets *or* no sources that map to a concept.
