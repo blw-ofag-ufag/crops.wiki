@@ -150,15 +150,13 @@ To handle the complexities of DAGs and Polyhierarchy, the mapping table must be 
 
 ## The Master Mapping Table
 
-| Source ID (DB<sub>A</sub>) | SKOS Relation | Target ID (DB<sub>B</sub>) | Axis / Facet | Weight ($w$) | Notes |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Red Spring Wheat** | `skos:broadMatch` | `Wheat` | **Taxonomy** | 1.0 | Safe Roll-up ($S \subset T$). |
-| **Red Spring Wheat** | `skos:broadMatch` | `Spring Crops` | **Seasonality** | 1.0 | **Polyhierarchy.** $S$ is also a Spring Crop. |
-| **Durum Wheat** | `skos:broadMatch` | `Wheat` | **Taxonomy** | 1.0 | Safe Roll-up. |
-| **Winter Wheat** | `skos:broadMatch` | `Wheat` | **Taxonomy** | 1.0 | Safe Roll-up. |
-| **Cereals** | `skos:narrowMatch` | `Wheat` | **Taxonomy** | **0.6** | **1:N Split.** Heuristic: 60% of general "Cereals" is Wheat. |
-| **Cereals** | `skos:narrowMatch` | `Barley` | **Taxonomy** | **0.4** | **1:N Split.** Heuristic: 40% is Barley. |
-| **Maize** | `skos:relatedMatch` | `Fodder` | **Use** | 1.0 | **Overlap.** Only maps if analyzing usage, not biology. |
+| Source | SKOS relation | Target | Notes |
+|---|---|---|---|
+| Wheat | `skos:exactMatch` | Wheat | Exact target |
+| Sweetcorn, Silage maize | `skos:narrowMatch` | Maize | Proper subset, so also exact target, although at information loss |
+| Rice | ??? | - | No possible matches in DB<sub>B</sub> |
+| Cereals | `skos:narrowMatch` | Wheat, Rye, Maize | Multiple *possible* targets, but no sure ones. |
+| Red Sring Wheat | `skos:broadMatch` | Spring Crops, Wheat | Since we are dealing with an example of a polyhierarchy here, we get multiple *sure* targets. |
 
 ## How to Read This Table
 
