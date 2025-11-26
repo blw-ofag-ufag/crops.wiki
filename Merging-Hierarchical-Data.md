@@ -189,6 +189,10 @@ Note that this table doesn't only show us what concepts in DB<sub>T</sub> a conc
 
 Finding weights and axes could be quite difficult, but would become necessary for statistical aggregations.
 
+# Reproducing these steps in an executable query
+
+[Link to the query execution.](https://s.zazuko.com/32bXuCH)
+
 ```rq
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 PREFIX : <https://agriculture.ld.admin.ch/crops/>
@@ -197,74 +201,182 @@ PREFIX schema: <http://schema.org/>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 
 SELECT DISTINCT
-  (CONCAT(?S_label, " [", xsd:string(?S_id), "]") AS ?Source)
-  ?relation
-  (CONCAT(?T_label, " [", xsd:string(?T_id), "]") AS ?Target)
-WHERE {
+   ?S ?S_name ?S_id
+   ?relation
+   ?T ?T_name ?T_id
 
-  # 1. CONFIGURATION
-  BIND("AGIS" AS ?DB_S)
-  BIND("NAEBI" AS ?DB_T)
+WHERE
+{
+   # 1. DEFINE THE DATE FOR THE VALIDITY CHECK
+   #    We can use NOW() for the current date, or set a fixed date, 
+   #    e.g., BIND("2024-01-01"^^xsd:date AS ?reference_date)
+   BIND(xsd:date(NOW()) AS ?reference_date)
 
-  # 2. ANCHOR: FIND SOURCE CONCEPTS
-  # We start by finding every concept defined in the Source System
-  ?S a :CultivationType ;
-    schema:name ?S_label ;
-    :partOf+ ct:492 ;
-    :hasMembership [ 
-      schema:name ?DB_S ; 
-      schema:identifier ?S_id 
-    ] .
-  
-  FILTER(LANG(?S_label) = "de")
+   # 2. WRAP THE ORIGINAL QUERY IN A SUBQUERY
+   #    This lets us apply the final filter to the entire result set,
+   #    avoiding repetition.
+   {
+      SELECT * WHERE
+      {
+         {
+            # 1. FINDING A MATCH FOR EVERY SOURCE CONCEPT
+            #    In this first block, we start out from the
+            #    source concepts and try to find a matching
+            #    target concept, describing the relation.
+            {
+               # 1.1 Find source concepts
+            ?S a :CultivationType ;
+               schema:name ?S_name ;
+               :partOf+ ct:14 ;
+                  :hasMembership ?S_membership .
+               FILTER(LANG(?S_name) = "de")
+               ?S_membership schema:name "AGIS" ;
+                  schema:identifier ?S_id ;
+                  schema:validFrom ?S_validFrom .
+               OPTIONAL {
+                  ?S_membership schema:validTo ?S_validTo .
+               }
 
-  # 3. FIND TARGETS & DETERMINE RELATION
-  OPTIONAL {
-    {
-      # CASE A: IDENTITY (Exact Match)
-      # The source concept node strictly equals the target concept node
-      ?S :hasMembership [ 
-          schema:name ?DB_T ; 
-          schema:identifier ?T_id 
-      ] .
-      BIND(skos:exactMatch AS ?relation)
-      BIND(?S AS ?T)
-    }
-    UNION
-    {
-      # CASE B: SUBSUMPTION (Broad Match / Roll-up)
-      # Source is a Child of Target. We traverse up the tree.
-      
-      # Optimization: Only look for broad matches if no exact match exists
-      FILTER NOT EXISTS { ?S :hasMembership/schema:name ?DB_T }
-      
-      ?S :partOf+ ?T .
-      ?T :hasMembership [ 
-          schema:name ?DB_T ; 
-          schema:identifier ?T_id 
-      ] .
-      BIND(skos:broadMatch AS ?relation)
-    }
-    UNION
-    {
-      # CASE C: SUPER-ORDINATION (Narrow Match / Split)
-      # Source is a Parent of Target. We traverse down the tree (inverse partOf).
-      
-      # Optimization: Only look for narrow if no exact match exists
-      FILTER NOT EXISTS { ?S :hasMembership/schema:name ?DB_T }
-      
-      ?T :partOf+ ?S ;
-        :hasMembership [ 
-          schema:name ?DB_T ; 
-          schema:identifier ?T_id 
-        ] .
-      BIND(skos:narrowMatch AS ?relation)
-    }
-    
-    # Get the name of the target we found (if any)
-    ?T schema:name ?T_label .
-    FILTER(LANG(?T_label) = "de")
-  }
+               # 1.2 Find target concepts and determine the
+               #     source-to-target relation
+               OPTIONAL
+               {
+                  {
+                     # 1.2.1 Identity: The two concepts match
+                     ?S :hasMembership ?T_membership .
+                     ?T_membership schema:name "NAEBI" ;
+                        schema:identifier ?T_id ;
+                        schema:validFrom ?T_validFrom .
+                     OPTIONAL {
+                        ?T_membership schema:validTo ?T_validTo .
+                     }
+                     BIND(skos:exactMatch AS ?relation)
+                     BIND(?S AS ?T)
+                     ?T schema:name ?T_name .
+                     FILTER(LANG(?T_name) = "de")
+                  }
+
+                  UNION
+                  
+                  {
+                     # 1.2.2 Subsumption: The source concept is a
+                     #       proper subset of the target concept
+                     FILTER NOT EXISTS { 
+                        ?S :hasMembership / schema:name "NAEBI"
+                     }
+                     ?S :partOf+ ?T .
+                     ?T schema:name ?T_name ;
+                        :hasMembership ?T_membership .
+                     ?T_membership schema:name "NAEBI" ;
+                        schema:identifier ?T_id ;
+                        schema:validFrom ?T_validFrom .
+                     OPTIONAL {
+                        ?T_membership schema:validTo ?T_validTo .
+                     }
+                     FILTER(LANG(?T_name)="de")
+                     BIND(skos:broadMatch AS ?relation)
+                  }
+
+                  UNION
+                  
+                  {
+                     # 1.2.3 Super-ordination: The source concept is
+                     #       a superset of the target concept
+                     FILTER NOT EXISTS {
+                        ?S :hasMembership/schema:name "NAEBI"
+                     }
+                     ?T :partOf+ ?S ;
+                        schema:name ?T_name ;
+                        :hasMembership ?T_membership .
+                     FILTER(LANG(?T_name) = "de")
+                     ?T_membership schema:name "NAEBI" ;
+                        schema:identifier ?T_id ;
+                        schema:validFrom ?T_validFrom .
+                     OPTIONAL {
+                        ?T_membership schema:validTo ?T_validTo .
+                     }
+                     BIND(skos:narrowMatch AS ?relation)
+                  }
+               }
+            }
+         }
+         UNION
+         {
+            # 2. RIGHT-SIDE ORPHANS
+            #    Because there are still some concepts in the
+            #    target database to which no source concept leads,
+            #    we collect them separately and join the previously
+            #    unknown ones to our table.
+            {
+               # 2.1 Start with ALL Potential Targets
+               ?T a :CultivationType ;
+                  schema:name ?T_name ;
+                  :partOf+ ct:14 ;
+                  :hasMembership ?T_membership .
+               ?T_membership schema:name "NAEBI" ;
+                  schema:identifier ?T_id ;
+                  schema:validFrom ?T_validFrom .
+               OPTIONAL {
+                  ?T_membership schema:validTo ?T_validTo .
+               }
+               FILTER(LANG(?T_name) = "de")
+
+               # 2.2 Subtract the "Used" Targets using a Sub-Query
+               MINUS
+               {
+                  SELECT DISTINCT ?T 
+                  WHERE
+                  {
+                     ?S_Inner a :CultivationType ;
+                        :partOf+ ct:14 ;
+                        :hasMembership [ schema:name "AGIS" ] .
+
+                     {
+                        # 2.2.1 Identity
+                        ?S_Inner :hasMembership [ schema:name "NAEBI" ] .
+                        BIND(?S_Inner AS ?T)
+                     }
+                     UNION
+                     {
+                        # 2.2.2 Broad
+                        ?S_Inner :partOf+ ?T .
+                        ?T :hasMembership [ schema:name "NAEBI" ] .
+                     }
+                     UNION
+                     {
+                        # 2.2.3 Narrow
+                        ?T :partOf+ ?S_Inner .
+                        ?T :hasMembership [ schema:name "NAEBI" ] .
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   # 3. FILTER THE RESULTS BASED ON THE REFERENCE DATE
+   #    A concept is valid if validFrom <= date AND (validTo is not
+   #    set OR validTo >= date)
+
+   # 3.1 Filter for the validity of the source concept ?S (if it exists)
+   FILTER(
+      !BOUND(?S) || 
+      (
+         ?S_validFrom <= ?reference_date &&
+         (!BOUND(?S_validTo) || ?S_validTo >= ?reference_date)
+      )
+   )
+
+   # 3.2 Filter for the validity of the target concept ?T (if it exists)
+   FILTER(
+      !BOUND(?T) ||
+      (
+         ?T_validFrom <= ?reference_date &&
+         (!BOUND(?T_validTo) || ?T_validTo >= ?reference_date)
+      )
+   )
 }
-ORDER BY ?S_label ?relation
+
+ORDER BY ?relation ?S ?T
 ```
