@@ -16,10 +16,10 @@ To understand the complexity of merging these structures, it is helpful to look 
 ```mermaid
 graph TD
 
-    classDef dbS fill:#f4cccc,stroke:#888;
-    classDef dbT fill:#dae8fc,stroke:#888;
-    classDef both fill:#e1d5e7,stroke:#888;
-    classDef none fill:#00000000,stroke:#888;
+    classDef dbS fill:#E27878,stroke:#888,color:#C2C2C2;
+    classDef dbT fill:#5E9CF2,stroke:#888,color:#C2C2C2;
+    classDef both fill:#B597C3,stroke:#888,color:#C2C2C2;
+    classDef none fill:#00000000,stroke:#888,color:#C2C2C2;
 
     cereals(cereals):::dbS
     springcrops(spring crops):::dbT
