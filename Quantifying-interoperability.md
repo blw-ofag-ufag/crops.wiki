@@ -1,1 +1,0 @@
-![Calculated interoperability scores from one source system to another.](https://github.com/user-attachments/assets/2d6f67e9-076e-459e-bb29-4283253e5cb3)
