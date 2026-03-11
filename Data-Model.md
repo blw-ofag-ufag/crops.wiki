@@ -1,3 +1,15 @@
+``` mermaid
+classDiagram
+
+    class `:CultivationType` {
+        schema:name
+        schema:description
+    }
+    `:CultivationType` ..|> `owl:Class`: rdfs#58;subClassOf
+    `:Cultivation` --> `:CultivationType`: rdf#58;type
+    `:CultivationType` --> `:CultivationType`: rdfs#58;subClassOf
+```
+
 In order to describe the attributes of diverse 
 
 ``` mermaid
