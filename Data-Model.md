@@ -12,9 +12,9 @@ classDiagram
         schema:startDate
         schema:endDate
     }
-    `:CultivationType` ..|> `owl:Class`: rdfs#58;subClassOf
+    `:CultivationType` ..|> `owl:Class`: rdf#58;type
     `:CultivationType` --> `:CultivationType`: rdfs#58;subClassOf
-    `:Cultivation` --> `:CultivationType`: rdf#58;type
+    `:CultivationType` --> `:Cultivation`: rdfs#58;subClassOf
     `:Cultivation` --> `:Area`: #58;area
 ```
 
