@@ -2,22 +2,6 @@
 
 The foundation of the data model relies on the `:Cultivation` class. It is systematically categorized through its own subclass hierarchy; notably, to facilitate metamodeling, all such subclasses are instantiated as `:CultivationType`.
 
-```mermaid
-classDiagram
-    class `:CultivationType` {
-        schema:name
-        schema:description
-    }
-    class `:Cultivation` {
-        schema:startDate
-        schema:endDate
-    }
-    `:CultivationType` ..|> `owl:Class`: rdf#58;type
-    `:CultivationType` --> `:CultivationType`: rdfs#58;subClassOf
-    `:CultivationType` --> `:Cultivation`: rdfs#58;subClassOf
-    `:Cultivation` --> `:Area`: #58;area
-```
-
 The instances of `:CultivationType`, which are subclasses of `:Cultivation`, constitute the crop polyhierarchy.
 In order to model this class-polyhierarchy, we use the [RDF Schema 1.1](https://www.w3.org/TR/rdf11-schema/) as well as [OWL 2 Web Ontology Language
 RDF-Based Semantics](https://www.w3.org/TR/owl2-rdf-based-semantics/).
